@@ -4,7 +4,7 @@
 
 This repository contains the Julia code accompanying
 
-> **Dal Zilio, L. & Gerya, T.** *Fluid-driven strain localization controls earthquake rupture dynamics in poromechanical fault zones* (2025).
+> **Dal Zilio, L. & Gerya, T.** *Fluid-driven strain localization controls earthquake rupture dynamics in poromechanical fault zones* (2026).
 
 It implements a one-dimensional, fully two-phase (solid + fluid) **Hydro-Mechanical Earthquake Cycles (H-MEC)** solver, together with the semi-analytical and analytical tools used to explain its results: a 1D steady-state Couette reduction, a linear stability analysis (LSA), and the scripts that reproduce every figure of the paper.
 
@@ -444,11 +444,11 @@ Step 4's `analytical_vs_modeling.jl` reads the `EVO_*.txt` files from a `:rate_s
 If you use this code, please cite:
 
 ```bibtex
-@article{DalZilioGerya2025,
+@article{DalZilioGerya2026,
  author = {Dal Zilio, Luca and Gerya, Taras},
  title = {Fluid-driven strain localization controls earthquake rupture
  dynamics in poromechanical fault zones},
- year = {2025}
+ year = {2026}
 }
 ```
 
