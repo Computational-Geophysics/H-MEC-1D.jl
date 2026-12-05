@@ -14,7 +14,7 @@
 #  Dal Zilio & Gerya (2026)
 # =============================================================================
 
-using Plots
+using Plots, LaTeXStrings
 using DelimitedFiles
 using Printf
 using Statistics
@@ -194,7 +194,7 @@ xlims_common_b = (-10, 0)
 
 # --- Panel 1: full domain ----------------------------------------------------
 p1 = plot(
-    xlabel  = "Log slip rate (m/s)",
+    xlabel  = L"\log_{10}(\dot{\gamma}\,\Delta y_{\min})\ \mathrm{(m/s)}",
     ylabel  = "Distance from the shear zone (km)",
     #title   = "(a) Full domain",
     xlims   = xlims_common_a,
@@ -212,13 +212,14 @@ for (k, idx) in enumerate(snap_idx)
           color             = snap_col[k],
           markercolor       = snap_col[k],
           markerstrokecolor = snap_col[k],
+          linestyle         = (:dot, :dash, :solid)[k],
           label             = snap_lbl[k])
 end
 
 # --- Panel 2: zoomed view ----------------------------------------------------
 p2 = plot(
-    xlabel  = "Log slip rate (m/s)",
-    ylabel  = "Fault zone thickness (m)",
+    xlabel  = L"\log_{10}(\dot{\gamma}\,\Delta y_{\min})\ \mathrm{(m/s)}",
+    ylabel  = "Distance from the band center (m)",
     #title   = "(b) Zoom: ±$(round(ZOOM_HALFWIDTH*1000, digits=1)) mm",
     xlims   = xlims_common_b,
     ylims   = (-ZOOM_HALFWIDTH, ZOOM_HALFWIDTH),
@@ -230,7 +231,8 @@ for (k, idx) in enumerate(snap_idx)
     plot!(p2, log10V_snap[k][zoom_mask], y_centred[zoom_mask],
           color             = snap_col[k],
           markercolor       = snap_col[k],
-          markerstrokecolor = snap_col[k])
+          markerstrokecolor = snap_col[k],
+          linestyle         = (:dot, :dash, :solid)[k])
 end
 
 # --- Combine -----------------------------------------------------------------

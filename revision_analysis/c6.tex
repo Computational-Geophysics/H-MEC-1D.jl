@@ -1,0 +1,16 @@
+\documentclass[border=2pt]{standalone}
+\usepackage{graphicx}\usepackage{tikz}\usepackage{pdfrender}
+% panel letters: Computer Modern roman with a thin dark outline, as in the original figures
+\newcommand{\plet}[1]{\textpdfrender{TextRenderingMode=FillStroke,LineWidth=0.165pt,StrokeColor=[rgb]{0.137 0.122 0.125},FillColor=[rgb]{0.004 0.004 0.004}}{\fontsize{10.89}{13.07}\selectfont #1}}
+\begin{document}
+\begin{tikzpicture}
+\node[anchor=north west,inner sep=0] (A) at (0,0) {\includegraphics[width=16cm]{\topfile}};
+\node[anchor=north west,inner sep=0] (B) at ([xshift=0.47cm,yshift=0.35cm]A.south west) {\includegraphics[width=13.5cm]{\botfile}};
+\node[anchor=base west,inner sep=0] at ([xshift=30.48pt,yshift=-16.97pt]A.north west) {\plet{a}};
+\node[anchor=base west,inner sep=0] at ([xshift=133.96pt,yshift=-16.97pt]A.north west) {\plet{b}};
+\node[anchor=base west,inner sep=0] at ([xshift=222.26pt,yshift=-16.97pt]A.north west) {\plet{c}};
+\node[anchor=base west,inner sep=0] at ([xshift=310.51pt,yshift=-16.97pt]A.north west) {\plet{d}};
+\node[anchor=base west,inner sep=0] at ([xshift=20.59pt,yshift=-1.51pt]B.north west) {\plet{e}};
+\node[anchor=base west,inner sep=0] at ([xshift=196.15pt,yshift=-1.51pt]B.north west) {\plet{f}};
+\end{tikzpicture}
+\end{document}

@@ -131,6 +131,16 @@ function central_mask(y, nhalf)
 end
 
 zoom_eii, yn_eii, h_eii = central_mask(y_eii, N_HALF_CELLS)
+
+# Inflection width of a profile: distance between the largest |dv/dy| on either side of the peak
+function inflection_width(v, y)
+    ic = argmax(v)
+    g  = abs.(diff(v) ./ diff(y)); ym = 0.5 .* (y[1:end-1] .+ y[2:end])
+    it = ic > 1 ? argmax(g[1:ic-1]) : 1
+    ib = ic - 1 + argmax(g[ic:end])
+    return abs(ym[ib] - ym[it]), y[ic]
+end
+const YH_MAX = 3.0   # plotted range in units of the snapshot band width
 zoom_pf,  yn_pf,  h_pf  = central_mask(y_pf,  N_HALF_CELLS)
 
 @printf("  EII central window: %d points, h = %.6e m\n", count(zoom_eii), h_eii)
@@ -220,27 +230,23 @@ p1 = plot(
     ylabel = L"y/h",
     title  = L"\mathrm{strain\ rate\ across\ the\ shear\ zone}",
     xlims  = (-0.5, nsnap + 1),
-    ylims  = (-1.0, 1.0),
+    ylims  = (-YH_MAX, YH_MAX),
     legend = false,
 )
 
+hsnap = zeros(length(snap_idx)); ycsnap = zeros(length(snap_idx))
 for (j, idx) in enumerate(snap_idx)
-    prof = log10.(max.(EII[idx, zoom_eii], EII_FLOOR))
-    prof = prof .- minimum(prof)
-
-    pmax = maximum(prof)
-    if pmax > 0.0
-        profn = prof ./ pmax*1.2
-    else
-        profn = fill(0.0, length(prof))
-    end
-
+    v = EII[idx, :]
+    hsnap[j], ycsnap[j] = inflection_width(v, y_eii)
+    yy  = (y_eii .- ycsnap[j]) ./ hsnap[j]
+    m   = abs.(yy) .<= YH_MAX
+    profn = v[m] ./ maximum(v)
     xprof = xshift[j] .+ PROFILE_WIDTH .* profn
-    yprof = yn_eii[zoom_eii]
-
-    plot!(p1, xprof, yprof;
-        color = cols_eii[j],
-        lw = 1.4)
+    plot!(p1, xprof, yy[m];
+        color = cols_eii[j], lw = 1.2,
+        markershape = :circle, markersize = 1.8, markerstrokewidth = 0,
+        markercolor = cols_eii[j])
+    @printf("  snapshot %d: h = %.3e m, nodes within |y| < h/2: %d\n", j, hsnap[j], count(abs.(yy) .< 0.5))
 end
 
 # =============================================================================
@@ -252,35 +258,29 @@ p2 = plot(
     ylabel = L"y/h",
     title  = L"\mathrm{fluid\ pressure\ across\ the\ shear\ zone}",
     xlims  = (-0.5, nsnap + 1),
-    ylims  = (-1.0, 1.0),
+    ylims  = (-YH_MAX, YH_MAX),
     legend = false,
 )
 
 for (j, idx) in enumerate(snap_idx)
-    dpf = PF[idx, zoom_pf]
-    dpf = dpf .- minimum(dpf)
-
+    yy  = (y_pf .- ycsnap[j]) ./ hsnap[j]
+    m   = abs.(yy) .<= YH_MAX
+    dpf = PF[idx, m]; dpf = dpf .- minimum(dpf)
     pmax = maximum(dpf)
-    if pmax > 0.0
-        dpfn = dpf ./ pmax.*1.2
-    else
-        dpfn = fill(0.0, length(dpf))
-    end
-
+    dpfn = pmax > 0.0 ? dpf ./ pmax : fill(0.0, length(dpf))
     xprof = xshift[j] .+ PROFILE_WIDTH .* dpfn
-    yprof = yn_pf[zoom_pf]
-
-    plot!(p2, xprof, yprof;
-        color = cols_pf[j],
-        lw = 1.4)
+    plot!(p2, xprof, yy[m];
+        color = cols_pf[j], lw = 1.2,
+        markershape = :circle, markersize = 1.8, markerstrokewidth = 0,
+        markercolor = cols_pf[j])
 end
 
 # =============================================================================
 # Add simple scale bars
 # =============================================================================
 
-annotate!(p1, nsnap - 0.2, -0.85, text(L"\dot{\gamma}/\dot{\gamma}_{max}", 10, :black))
-annotate!(p2, nsnap - 0.2, -0.85, text(L"\Delta p_f", 10, :black))
+annotate!(p1, nsnap + 0.25, 0.75*YH_MAX, text(L"\dot{\gamma}/\dot{\gamma}_{max}", 10, :black))
+annotate!(p2, nsnap + 0.25, 0.75*YH_MAX, text(L"\Delta p_f", 10, :black))
 
 # =============================================================================
 # Combine and save

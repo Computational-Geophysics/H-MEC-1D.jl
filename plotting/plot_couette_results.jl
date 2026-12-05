@@ -18,6 +18,7 @@ mkpath(RESULTS_DIR); gr(); cd(RESULTS_DIR)
 const C_NUM = RGB(0.16,0.30,0.66)   # measured / primary (blue)
 const C_EDGE= RGB(0.95,0.55,0.10)   # marker edge (orange)
 const C_REF = RGB(0.50,0.50,0.50)   # imposed / reference (gray)
+const C_FIX = RGB(0.36,0.36,0.36)   # fixed-geometry sweeps (darker gray)
 default(fontfamily="Arial", framestyle=:box, grid=false,
         legendfontsize=11, guidefontsize=12, tickfontsize=11, titlefontsize=12,
         linewidth=1.2, markershape=:circle, markersize=5, markerstrokewidth=0.6, dpi=300)
@@ -28,6 +29,10 @@ safelog10(x) = x > 0 ? log10(x) : NaN     # mask non-positive (undefined) entrie
 # ---- summary -------------------------------------------------------------
 S = readdlm("couette_summary.txt", comments=true, comment_char='#')
 vxpow=S[:,1]; V=S[:,2]; ysize=S[:,3]; SXY=S[:,4]; width=S[:,5]
+# optional sweeps at fixed half-layer thickness: COUETTE_FIXED="dir1;dir2"
+FIXED = [readdlm(joinpath(d, "couette_summary.txt"), comments=true, comment_char='#')
+         for d in split(get(ENV, "COUETTE_FIXED", ""), ';') if !isempty(d)]
+FIXMARK = [:rect, :utriangle]
 
 # Common plot styling
 default(
@@ -51,6 +56,7 @@ pA = plot(
     xlabel = L"\log_{10}(V)~[\mathrm{m/s}]",
     ylabel = L"\tau~[\mathrm{MPa}]",
     label  = "",
+    legend = :topright,
     mknum...,
 )
 plot!(pA, log10.(V), SXY ./ 1e6;
@@ -58,16 +64,22 @@ plot!(pA, log10.(V), SXY ./ 1e6;
     color = C_NUM,
     ln...,
 )
+for (n, F) in enumerate(FIXED)
+    plot!(pA, log10.(F[:,2]), F[:,4] ./ 1e6; color=C_FIX, lw=1.35, label="", ln...)
+    scatter!(pA, log10.(F[:,2]), F[:,4] ./ 1e6; markershape=FIXMARK[n], markercolor=:white,
+             markerstrokecolor=C_FIX, markerstrokewidth=1.04, markersize=4.5,
+             label=latexstring(@sprintf("y_{\\mathrm{size}}=%.3g~\\mathrm{m}", F[1,3])))
+end
 
 # Fig B : measured width vs imposed ysize
 pB = plot(;
     xlabel = L"\log_{10}(V)~[\mathrm{m/s}]",
     ylabel = L"\mathrm{thickness}~[\mathrm{m}]",
     yscale = :log10,
-    ylims  = (1e-3, 1e3),
-    yticks = ([1e-3, 1e-2, 1e-1, 1e0, 1e1, 1e2, 1e3],
-              [L"10^{-3}", L"10^{-2}", L"10^{-1}", L"10^{0}", L"10^{1}", L"10^{2}", L"10^{3}"]),
-    legend = :topright,
+    ylims  = (1e-3, 2e5),
+    yticks = ([1e-3, 1e-1, 1e1, 1e3, 1e5],
+              [L"10^{-3}", L"10^{-1}", L"10^{1}", L"10^{3}", L"10^{5}"]),
+    legend = :bottomleft,
 )
 plot!(pB, log10.(V), ysize;
     color = C_REF,
@@ -86,6 +98,11 @@ plot!(pB, log10.(V), width;
     label = L"\mathrm{measured\ shear\ zone\ width}",
     mknum...,
 )
+for (n, F) in enumerate(FIXED)
+    plot!(pB, log10.(F[:,2]), F[:,5]; color=C_FIX, lw=1.35, label="", ln...)
+    scatter!(pB, log10.(F[:,2]), F[:,5]; markershape=FIXMARK[n], markercolor=:white,
+             markerstrokecolor=C_FIX, markerstrokewidth=1.04, markersize=4.5, label="")
+end
 
 # Combined two-panel summary figure
 figAB = plot(
@@ -171,7 +188,7 @@ function profiles(xkey, ylabel, ylims, fname;
     xlabs = (L"p_{\mathrm{f}}~[\mathrm{MPa}]", L"\log_{10}(\dot{\gamma})~[1/s]",
              L"\sigma_Y~[\mathrm{MPa}]", L"\log_{10}(\eta_\phi)~[\mathrm{Pa\,s}]")
     getx(k, bk) = k==1 ? (60e6.-bk.peff)./1e6 : #bk.peff./60e6 :
-                  k==2 ? safelog10.(abs.(bk.exy)) :
+                  k==2 ? safelog10.(2 .* abs.(bk.exy)) :   # engineering shear strain rate, 2*EXY
                   k==3 ? bk.sigy./1e6 : safelog10.(bk.etaphi)
 
     # subplot 1 = blank parent canvas; data panels become subplots 2..5
@@ -186,6 +203,17 @@ function profiles(xkey, ylabel, ylims, fname;
             yy = xkey==:norm ? bk.yorel : bk.yphys
             plot!(fig, getx(k, bk), yy; subplot=sp,
                   color=grad[tnorm(bk.vxpow)], lw=1.3, markershape=:none)
+        end
+        if k == 2 && xkey == :norm
+            # passive pressure-decay length at the band centre, marked as distance from the centre
+            for bk in B
+                lp = sqrt(1e-18*bk.etaphi[end]*(1-0.01)/1e-3)
+                yl = 1 - lp/bk.ysize
+                0 < yl < 1 || continue
+                il = argmin(abs.(bk.yorel .- yl))
+                scatter!(fig, [safelog10(2*abs(bk.exy[il]))], [yl]; subplot=sp,
+                         markershape=:hline, markersize=4, markerstrokewidth=1.2, color=:black)
+            end
         end
         ylims !== nothing && ylims!(fig[sp], ylims)
     end

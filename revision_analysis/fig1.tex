@@ -1,0 +1,24 @@
+\documentclass[border=2pt]{standalone}
+\usepackage{graphicx}\usepackage{tikz}\usepackage{pdfrender}
+% panel letters as in the other composed figures
+\newcommand{\plet}[1]{\textpdfrender{TextRenderingMode=FillStroke,LineWidth=0.165pt,StrokeColor=[rgb]{0.137 0.122 0.125},FillColor=[rgb]{0.004 0.004 0.004}}{\fontsize{10.89}{13.07}\selectfont #1}}
+\begin{document}
+\begin{tikzpicture}[x=1pt,y=-1pt]
+% submitted Fig. 1 (480.094 x 229.11 pt), coordinates measured from its top-left corner
+% panels b and c: figures/sources/figure1_panels_bc.pdf
+\node[anchor=north west,inner sep=0] at (0,0) {\includegraphics{figures/sources/figure1_panels_bc.pdf}};
+% hide the original letters a, b and retypeset the unit column of the legend in panel c
+\fill[white] (4.8,5.6) rectangle (12.6,13.5);
+\fill[white] (276.8,2.8) rectangle (285.8,13.8);
+\fill[white] (440.0,24.6) rectangle (469.9,52.6);
+\fill[white] (441.4,52.6) rectangle (469.9,61.2);
+\foreach \yb/\u in {31.0/cm yr$^{-1}$, 40.72/m day$^{-1}$, 50.44/m h$^{-1}$, 60.16/m s$^{-1}$}
+  \node[anchor=base west,inner sep=0] at (441.6,\yb) {\fontsize{6.25}{7.5}\selectfont \u};
+\node[anchor=base west,inner sep=0] at (4.6,12.7) {\plet{b}};
+\node[anchor=base west,inner sep=0] at (277.0,12.9) {\plet{c}};
+% new panel a, centred above
+\node[anchor=south,inner sep=0] (A) at (240.05,-8) {\includegraphics[width=400pt]{figures_revision/figure1_context.pdf}};
+\coordinate (L) at (4.6,0);
+\node[anchor=base west,inner sep=0] at ([yshift=-8.5pt]L |- A.north) {\plet{a}};
+\end{tikzpicture}
+\end{document}
