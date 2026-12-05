@@ -27,7 +27,7 @@ mkpath(RESULTS_DIR); cd(RESULTS_DIR)
 # ---- Table 1 parameters --------------------------------------------------
 const cohesion     = 5.0e6     # C  [Pa]
 const friction     = 0.3       # mu0
-const dilatation   = 3.0e-3    # dilatancy coefficient (MATLAB GOOD value; adjustable)
+const dilatation   = parse(Float64, get(ENV, "COUETTE_DIL", "3.0e-3"))   # dilatancy coefficient (MATLAB GOOD value; adjustable)
 const permeability = 1.0e-18   # k  [m^2]
 const epsilonyi    = 5.0e-13   # reference strain rate eps0 [1/s]
 const gammayi      = 0.03      # rate-strengthening exponent a
@@ -37,19 +37,28 @@ const porosity     = 0.01      # phi
 const PEFFTOP      = 60.0e6    # peff at the drained boundary = Delta P_tf [Pa]
 const vysfract     = 0.999     # velocity fraction used to measure the shear-zone width
 const ysize1ms     = 0.01      # ysize [m] at |V| = 1 m/s
+const ysize_fix    = parse(Float64, get(ENV, "COUETTE_YSIZE", "0"))   # fixed half-layer height [m]; 0 = scale with V^-1/2
 const Ny           = 1001
 const Ny1          = Ny + 1
 const tolP         = 1.0e-3    # convergence tolerance on peff [Pa] (as in MATLAB)
 const niterglobal  = 500000
 
 # velocities to sweep (log10); profiles are saved for ALL of them
-const VXPOW   = collect(-1.0:-0.2:-10.0)
+const VXPOW   = let r = split(get(ENV, "COUETTE_VXPOW", "-1.0:-0.2:-10.0"), ":")
+    collect(parse(Float64, r[1]):parse(Float64, r[2]):parse(Float64, r[3]))
+end
+# Vertical momentum (Appendix A): sigma'_yy = c*eta_s*dvy/dy with c = 4/3 couples pt to peff.
+# COUETTE_YMOM=1 retains it; default 0 reproduces the submitted reduction (pt uniform).
+const ymom  = get(ENV, "COUETTE_YMOM", "0") == "1"
+const cyy   = 4/3
+const epsym = ymom ? cyy*porosity/(1-porosity) : 0.0
+const TAG   = get(ENV, "COUETTE_TAG", "")
 const VXSAVE  = Set(VXPOW)            # save every swept velocity (set a subset here to thin out)
 
 # ---- one converged solve at imposed log-velocity vxpow -------------------
 function solve_one(vxpow::Float64)
     bcupper = -10.0^vxpow; bclower = 0.0
-    ysize   = ysize1ms/10.0^(vxpow/2)
+    ysize   = ysize_fix > 0 ? ysize_fix : ysize1ms/10.0^(vxpow/2)
     dypatch = 400.0
 
     # irregular grid, refined toward y = ysize
@@ -117,10 +126,16 @@ function solve_one(vxpow::Float64)
             elseif i == Ny1;  LP[i,i]=-1; LP[i,i-1]=1; RP[i]=0
             else
                 dy1=yp[i]-yp[i-1]; dy2=yp[i+1]-yp[i]; dy12=(dy1+dy2)/2
-                LP[i,i-1]= permeability/ETAf/dy1/dy12
-                LP[i,i]  =-permeability/ETAf*(1/dy1+1/dy2)/dy12 - 1/(1-porosity)/ETAphi[i]
-                LP[i,i+1]= permeability/ETAf/dy2/dy12
+                kk = permeability/ETAf*(1+epsym)
+                LP[i,i-1]= kk/dy1/dy12
+                LP[i,i]  =-kk*(1/dy1+1/dy2)/dy12 - 1/(1-porosity)/ETAphi[i]
+                LP[i,i+1]= kk/dy2/dy12
                 RP[i]    =-DILP[i]
+                if ymom && dilatation > 0 && 2 < i < Ny
+                    # + (k/etaf)*c*d2(eta_s*DILP)/dy2, with eta_s*DILP = dilatation*sigma_Y
+                    sym(j) = dilatation*(SIGMAY[j-1] + SIGMAY[j])/2      # sigma_Y on pressure node j
+                    RP[i] += permeability/ETAf*cyy*((sym(i+1)-sym(i))/dy2 - (sym(i)-sym(i-1))/dy1)/dy12
+                end
             end
         end
         SP = LP \ RP
@@ -144,17 +159,17 @@ function solve_one(vxpow::Float64)
 end
 
 # ---- sweep & save --------------------------------------------------------
-open("couette_summary.txt","w") do io
+open("couette_summary$(TAG).txt","w") do io
     @printf io "# vxpow   V[m/s]       ysize[m]     SXY[Pa]      width[m]     width/ysize  iters\n"
 end
-open("couette_profiles.txt","w") do io; write(io,"# 1D Couette profiles (selected velocities)\n"); end
+open("couette_profiles$(TAG).txt","w") do io; write(io,"# 1D Couette profiles (selected velocities)\n"); end
 
 @printf "%-7s %-11s %-11s %-11s %-11s %-11s %-7s\n" "vxpow" "V[m/s]" "ysize[m]" "SXY[MPa]" "width[m]" "w/ysize" "iters"
 for vxpow in VXPOW
     s = solve_one(vxpow)
     V = -s.bcupper
     @printf "%-7.2f %-11.3e %-11.3e %-11.3f %-11.3e %-11.3f %-7d\n" vxpow V s.ysize s.SXY/1e6 s.width s.width/s.ysize s.itused
-    open("couette_summary.txt","a") do io
+    open("couette_summary$(TAG).txt","a") do io
         @printf io "%7.2f %12.4e %12.4e %12.4e %12.4e %12.5f %7d\n" vxpow V s.ysize s.SXY s.width s.width/s.ysize s.itused
     end
     if vxpow in VXSAVE
@@ -162,7 +177,7 @@ for vxpow in VXPOW
         yphys = s.yvx[rng] .- s.yc
         yorel = s.yvx[rng] ./ s.ysize
         Vcell = [2*s.EXY[i]*(s.y[i+1]-s.y[i]) for i in rng]
-        open("couette_profiles.txt","a") do io
+        open("couette_profiles$(TAG).txt","a") do io
             @printf io "# vxpow=%.1f ysize=%.6e width=%.6e yc=%.6e\n" vxpow s.ysize s.width s.yc
             @printf io "# y_phys[m]  y_over_ysize  vxs[m/s]  peff[Pa]  SIGMAY[Pa]  EXY[1/s]  eta_phi[Pas]  Vcell[m/s]\n"
             for (j,i) in enumerate(rng)
