@@ -1,0 +1,8 @@
+.DS_Store
+results/
+runs/
+figures_revision/
+*.jld2
+*.aux
+*.log
+__pycache__/
