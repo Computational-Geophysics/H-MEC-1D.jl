@@ -20,6 +20,6 @@ Set `HMEC_RUNS` to the directory that holds the simulation outputs and `HMEC_FIG
 | hstyle.py | common figure style | |
 | lsa_full.py | dispersion relation with the vertical momentum balance (Appendix A) | none |
 
-Run commands and settings of every simulation: `RUNS.md`.
+The run commands and settings of every simulation are in `RUNS.md`.
 
 Figs. 1, 5 and 7 are composed with `fig1.tex`, `compose.tex` and `c6.tex` (pdflatex), see the main README.

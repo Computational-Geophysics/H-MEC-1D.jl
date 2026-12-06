@@ -8,12 +8,12 @@ This repository contains the Julia and Python code accompanying
 
 It implements a one-dimensional, fully two-phase (solid and fluid) **Hydro-Mechanical Earthquake Cycles (H-MEC)** solver, a 1D steady-state Couette reduction, a linear stability analysis (LSA), and the scripts that reproduce every figure of the paper.
 
-The question is what sets the width of the shear band that forms during an earthquake. Rate-and-state friction (RSF) embedded in a continuum has no internal length scale: the band collapses onto a single grid cell and its width follows the mesh. Coupling **rate-strengthening visco-plasticity** to **two-phase poromechanics** introduces a physical length scale, set by the competition between **pore-fluid pressure diffusion** (stabilizing) and **effective-stress weakening** (destabilizing). The resulting shear bands converge under mesh refinement, and their thickness is predicted from material parameters and slip rate.
+The question is what sets the width of the shear band that forms during an earthquake. Rate-and-state friction (RSF) embedded in a continuum has no internal length scale, so the band collapses onto a single grid cell and its width follows the mesh. Coupling **rate-strengthening visco-plasticity** to **two-phase poromechanics** introduces a physical length scale, set by the competition between **pore-fluid pressure diffusion** (stabilizing) and **effective-stress weakening** (destabilizing). The resulting shear bands converge under mesh refinement, and their thickness is predicted from material parameters and slip rate.
 
 <p align="center">
  <img src="figures/png/figure1.png" alt="Tectonic setting, fault-zone shear element and the slip spectrum" width="85%">
 </p>
-<p align="center"><em>Fig. 1. (a) A strike-slip fault and the arctangent profile of interseismic velocity across it. (b) A fluid-saturated fault element under shear: pore pressure <code>p_f</code> counteracts the normal stress. (c) The thickness of the deforming zone across the slip spectrum, from tectonic loading through slow slip to dynamic rupture.</em></p>
+<p align="center"><em>Fig. 1. (a) A strike-slip fault and the arctangent profile of interseismic velocity across it. (b) A fluid-saturated fault element under shear, in which pore pressure <code>p_f</code> counteracts the normal stress. (c) The thickness of the deforming zone across the slip spectrum, from tectonic loading through slow slip to dynamic rupture.</em></p>
 
 ---
 
@@ -167,7 +167,7 @@ $$
 \eta_\phi = \frac{\eta_s}{\phi},
 \qquad
 \frac{1}{\eta_s} = \frac{1}{\eta_s^0} + \frac{\dot\gamma_{pl}}{\tau}
-\;\xrightarrow{\text{yielding}}\;
+\quad\xrightarrow{\text{yielding}}\quad
 \eta_s = \frac{\tau}{\dot\gamma}.
 $$
 
@@ -181,7 +181,7 @@ The equations are discretized with a conservative finite-difference scheme on a 
 
 ```
 for each time step:
-  choose Δt (RSF: Lapusta–Liu stiffness criterion; rate strengthening: adaptive)
+  choose Δt (Lapusta–Liu stiffness criterion for RSF, adaptive for rate strengthening)
   for each global Picard iteration on the visco-plastic viscosity:
     1. update the visco-plastic and compaction viscosities and the dilation angle
     2. assemble one sparse system for the six unknowns per node
@@ -243,7 +243,7 @@ q_c^2 = \frac{\Lambda_w \eta_f}{(1-\phi)\, \eta_\phi k},
 \lambda_c = \frac{2\pi}{q_c}.
 $$
 
-The storage coefficient cancels in $q_c$: storage sets the growth rate, not the cutoff. Instability requires $\Lambda_w > 0$. Dilatancy reduces $\Lambda_w$, by less than 8% over the slip rates used to calibrate $\kappa$. Perturbation experiments in the full numerical model give a cutoff within 2% of the prediction (Fig. 8). The symbolic derivation with the vertical momentum balance is in `revision_analysis/lsa_full.py`.
+The storage coefficient cancels in $q_c$, so storage sets the growth rate but not the cutoff. Instability requires $\Lambda_w > 0$. Dilatancy reduces $\Lambda_w$, by less than 8% over the slip rates used to calibrate $\kappa$. Perturbation experiments in the full numerical model give a cutoff within 2% of the prediction (Fig. 8). The symbolic derivation with the vertical momentum balance is in `revision_analysis/lsa_full.py`.
 
 ---
 
@@ -363,7 +363,7 @@ For rate-and-state simulations $a=0.012$, $b=0.016$, $L=0.2$ m and $V_0=10^{-9}$
 
 ## Getting started
 
-The Julia environment is pinned in `Manifest.toml` (Julia 1.12.7). From the repository root:
+The Julia environment is pinned in `Manifest.toml` (Julia 1.12.7). Install it from the repository root with
 
 ```bash
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
@@ -424,7 +424,7 @@ julia --project=. plotting/plot_setup.jl
 HMEC_RUNS=runs HMEC_FIGS=figures_revision python3 revision_analysis/fig_rsf.py
 ```
 
-and likewise for the other scripts in the table above. The numbers quoted in the text:
+and likewise for the other scripts in the table above. The numbers quoted in the text are printed by
 
 ```bash
 HMEC_RUNS=runs python3 revision_analysis/paper_numbers.py

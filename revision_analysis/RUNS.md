@@ -4,7 +4,7 @@ Every dynamic simulation is run from the repository root with
 
     revision_analysis/run_case.sh NAME VAR=value ...
 
-which runs `src/h_mec_1D.jl` with the listed environment variables and writes `runs/NAME/`:
+which runs `src/h_mec_1D.jl` with the listed environment variables and writes to `runs/NAME/`
 the `EVO_*.txt` evolution files, `fault.txt`, the `h_mec__*.jld2` checkpoints, `log.txt`, and `meta.txt`
 with the commit and the settings. Variables that are not set keep their default, which is the reference setup.
 
